@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b4f8a">
+<title>Vrijeme i zrak</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* VOICE: topao, jednostavan, za cijelu obitelj – veliki brojevi, jasne riječi
+   IDEA: kartica s prognozom kao na oglasnoj ploči u mjestu
+   PICTURE: velika temperatura s ikonom vremena i krug kvalitete zraka
+   COLOUR and TYPE: duboka morska plava, sunčano žuta, boje indeksa zraka; Figtree
+   LAYOUT: izbor mjesta na vrhu, zatim sad → danas/sutra → po satima → zrak */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7fb,#0c1622);--card:light-dark(#fff,#142233);--ink:light-dark(#10212f,#e9f1f8);
+--soft:light-dark(#5a6b7a,#9fb1c2);--line:light-dark(#e2e8ef,#22344a);--sea:#0b4f8a;--sun:#ffb400;}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{background:var(--sea);color:#fff;padding:18px max(4vw,16px) 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:900px;margin:auto}
+h1{font-size:22px;margin:0;font-weight:800}
+.btn{font:inherit;font-size:15px;border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;background:rgba(255,255,255,.16);color:#fff;font-weight:600}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 16px;max-width:900px;margin:auto;scrollbar-width:none}
+.chip{flex:none;font:inherit;font-weight:600;font-size:16px;border:0;border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+.chip[aria-pressed=true]{background:#fff;color:var(--sea)}
+main{max-width:900px;margin:auto;padding:16px max(4vw,12px) 40px;display:grid;gap:16px}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+h2{font-size:19px;margin:0 0 12px}
+.muted{color:var(--soft);font-size:14px}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;align-items:center}
+.now svg{width:110px;height:110px}
+.temp{font-size:clamp(56px,16vw,84px);font-weight:800;line-height:1}
+.desc{font-size:20px;font-weight:600}
+.facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:8px}
+.fact{background:var(--bg);border-radius:14px;padding:10px 12px}
+.fact b{display:block;font-size:20px;white-space:nowrap}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.day{border:1px solid var(--line);border-radius:16px;padding:14px}
+.dayhead{display:flex;align-items:center;gap:12px}
+.dayhead svg{width:54px;height:54px;flex:none}
+.dayhead h3{margin:0;font-size:18px}
+.mm{font-size:26px;font-weight:800;white-space:nowrap}.mm span{color:var(--soft);font-weight:600;font-size:20px}
+.rows{margin:10px 0 0;display:grid;gap:4px}
+.rows div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:5px}
+.rows b{white-space:nowrap}
+.hours{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.hr{flex:none;width:64px;text-align:center;background:var(--bg);border-radius:14px;padding:8px 4px;scroll-snap-align:start}
+.hr svg{width:34px;height:34px}.hr b{display:block;font-size:17px}
+.rain{color:#2b7bd6;font-size:13px;font-weight:600;min-height:18px}
+.aqtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;text-align:center;color:#10212f;font-weight:800;line-height:1.05}
+.ring b{font-size:36px;display:block}.ring small{font-size:12px;font-weight:600}
+.aqlabel{font-size:22px;font-weight:800;margin:0}
+.pol{display:grid;gap:12px;margin-top:16px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline}
+.prow .val{font-weight:800;white-space:nowrap;text-align:right}
+.bar{grid-column:1/-1;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+.scale{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.scale span{font-size:13px;padding:3px 9px;border-radius:999px;color:#10212f;font-weight:600}
+.overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.ov{font:inherit;color:inherit;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:12px;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;min-height:64px}
+.ov svg{width:40px;height:40px}.ov .t{font-size:24px;font-weight:800}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:middle}
+.msg{text-align:center;padding:30px 16px}
+.skel{height:120px;border-radius:20px;background:linear-gradient(90deg,var(--card),var(--line),var(--card));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.share{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.share .btn{background:var(--sea)}
+footer{max-width:900px;margin:auto;padding:0 16px 30px;color:var(--soft);font-size:13px;text-align:center}
+footer a{color:inherit}
+@media(max-width:460px){.now svg{width:84px;height:84px}.ring{width:92px;height:92px}.ring b{font-size:30px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Vrijeme i zrak</h1><button class="btn" id="osvjezi" type="button">Osvježi</button></div>
+  <nav class="chips" id="chips" aria-label="Odaberi mjesto"></nav>
+</header>
+<main id="app"><section class="card msg"><h2>Učitavam prognozu…</h2><p class="muted">Ako ovo stoji duže od nekoliko sekundi, datoteka je otvorena u pregledniku datoteka koji ne pokreće aplikacije (npr. pregled u Claudeu, WhatsAppu ili Datotekama). Otvorite je preko poveznice ili u Chromeu / Safariju.</p></section><div class="skel"></div></main>
+<footer>Podaci: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (prognoza i model kvalitete zraka CAMS). Kvaliteta zraka je procjena modela za šire područje, ne mjerenje u samom mjestu.</footer>
+<script>
+{
+// ▼ Popis mjesta – ovdje se lako dodaje ili mijenja mjesto (geografska širina i dužina)
+const MJESTA=[
+  {id:'biograd',ime:'Biograd na Moru',gdje:'Hrvatska · obala',lat:43.9433,lon:15.4517},
+  {id:'jelkovec',ime:'Novi Jelkovec',gdje:'Zagreb · Sesvete',lat:45.8345,lon:16.0890},
+  {id:'kocerin',ime:'Kočerin',gdje:'BiH · Široki Brijeg',lat:43.3900,lon:17.4855},
+  {id:'lib',ime:'Lib planina',gdje:'BiH · planina',lat:43.5000,lon:17.5200}
+];
+const TZ='Europe/Zagreb';
+const cache={};let odabrano='sva';
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r0=v=>v==null||isNaN(v)?'–':Math.round(v);
+
+// Vremenski kodovi (WMO) → opis i ikona
+function wx(code,day=1){
+  const c=+code;
+  if(c===0)return[day?'Sunčano':'Vedro',day?'sun':'moon'];
+  if(c===1)return['Pretežno sunčano',day?'sunc':'moon'];
+  if(c===2)return['Djelomično oblačno',day?'sunc':'cloud'];
+  if(c===3)return['Oblačno','cloud'];
+  if(c===45||c===48)return['Magla','fog'];
+  if(c>=51&&c<=57)return['Rosulja','rain'];
+  if(c>=61&&c<=67)return[c>=65?'Jaka kiša':c>=63?'Kiša':'Slaba kiša','rain'];
+  if(c>=71&&c<=77)return['Snijeg','snow'];
+  if(c>=80&&c<=82)return['Pljuskovi','rain'];
+  if(c===85||c===86)return['Snježni pljuskovi','snow'];
+  if(c>=95)return['Grmljavina','storm'];
+  return['–','cloud'];
+}
+function ikona(k){
+  const sun='<circle cx="32" cy="32" r="12" fill="#ffb400"/><g stroke="#ffb400" stroke-width="4" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return`<line x1="${32+19*Math.cos(r)}" y1="${32+19*Math.sin(r)}" x2="${32+25*Math.cos(r)}" y2="${32+25*Math.sin(r)}"/>`}).join('')+'</g>';
+  const cl=(x=0,y=0,f='#c9d6e3')=>`<path transform="translate(${x} ${y})" d="M18 50h30a11 11 0 0 0 0-22 15 15 0 0 0-28-3 10 10 0 0 0-2 25z" fill="${f}" stroke="#8fa3b7" stroke-width="1.5"/>`;
+  const m={
+    sun:sun,
+    moon:'<path d="M40 12a20 20 0 1 0 12 32A16 16 0 0 1 40 12z" fill="#f2d16b"/>',
+    sunc:'<g transform="translate(-6 -8) scale(.85)">'+sun+'</g>'+cl(4,4,'#e6edf4'),
+    cloud:cl(-2,0),
+    fog:cl(-2,-6)+'<g stroke="#8fa3b7" stroke-width="4" stroke-linecap="round"><line x1="12" y1="52" x2="52" y2="52"/><line x1="18" y1="59" x2="46" y2="59"/></g>',
+    rain:cl(-2,-6)+'<g stroke="#2b7bd6" stroke-width="4" stroke-linecap="round"><line x1="22" y1="50" x2="19" y2="58"/><line x1="33" y1="50" x2="30" y2="58"/><line x1="44" y1="50" x2="41" y2="58"/></g>',
+    snow:cl(-2,-6)+'<g fill="#7fb6ea"><circle cx="21" cy="54" r="3.5"/><circle cx="32" cy="58" r="3.5"/><circle cx="43" cy="54" r="3.5"/></g>',
+    storm:cl(-2,-6,'#aab9c8')+'<path d="M34 44l-8 12h7l-4 9 11-14h-7l4-7z" fill="#ffb400"/>'
+  };
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${m[k]||m.cloud}</svg>`;
+}
+const smjer=d=>d==null?'':['S','SI','I','JI','J','JZ','Z','SZ'][Math.round(d/45)%8];
+const dani=['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
+
+// Europski indeks kvalitete zraka
+const AQ=[[20,'Dobar','#50f0e6','Zrak je čist. Idealno za šetnju i boravak vani.'],
+  [40,'Prihvatljiv','#50ccaa','Zrak je u redu za sve aktivnosti.'],
+  [60,'Umjeren','#f0e641','Osjetljive osobe (astma, srce, stariji) neka izbjegavaju dug napor vani.'],
+  [80,'Loš','#ff5050','Smanjite napor vani. Osjetljivi neka ostanu više u kući.'],
+  [100,'Vrlo loš','#960032','Izbjegavajte boravak vani, posebno djeca i stariji.'],
+  [1e9,'Izrazito loš','#7d2181','Ostanite u zatvorenom, zatvorite prozore.']];
+const aqInfo=v=>AQ.find(a=>v<=a[0])||AQ[5];
+const POL=[
+  ['pm2_5','PM2.5 – sitne čestice','Iz grijanja (drva), prometa i industrije. Najštetnije za pluća.'],
+  ['pm10','PM10 – prašina','Prašina, pelud, dim, saharski pijesak.'],
+  ['nitrogen_dioxide','NO₂ – dušikov dioksid','Uglavnom od prometa, raste uz ceste.'],
+  ['ozone','O₃ – prizemni ozon','Nastaje ljeti od sunca i ispušnih plinova.'],
+  ['sulphur_dioxide','SO₂ – sumporov dioksid','Iz loženja ugljena i industrije.']
+];
+
+async function dohvati(m){
+  const f='https://api.open-meteo.com/v1/forecast?latitude='+m.lat+'&longitude='+m.lon+
+    '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl'+
+    '&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day'+
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,uv_index_max,sunrise,sunset'+
+    '&timezone='+encodeURIComponent(TZ)+'&forecast_days=3';
+  const a='https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+m.lat+'&longitude='+m.lon+
+    '&current=european_aqi,pm10,pm2_5,nitrogen_dioxide,ozone,sulphur_dioxide,carbon_monoxide,european_aqi_pm2_5,european_aqi_pm10,european_aqi_nitrogen_dioxide,european_aqi_ozone,european_aqi_sulphur_dioxide'+
+    '&hourly=european_aqi&timezone='+encodeURIComponent(TZ)+'&forecast_days=3';
+  const [w,q]=await Promise.all([
+    dohvatiJson(f).then(x=>{x.izvor='Open-Meteo';return x}).catch(()=>rezerva(m)),
+    dohvatiJson(a).catch(()=>null)]);
+  return {w,q,t:Date.now()};
+}
+// fetch s rokom od 12 s, da aplikacija nikad ne ostane "visjeti"
+async function dohvatiJson(url){
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+  try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error(r.status);return await r.json()}
+  finally{clearTimeout(to)}
+}
+// Rezervni izvor prognoze (wttr.in) ako Open-Meteo ne odgovori – pretvara se u isti oblik podataka
+const WWO={113:0,116:2,119:3,122:3,143:45,248:45,260:45,176:80,263:51,266:51,293:61,296:61,299:63,302:63,305:65,308:65,353:80,356:81,359:82,179:71,182:61,185:61,281:51,284:51,311:61,314:63,317:61,320:71,350:71,362:85,365:85,374:85,377:85,227:73,230:75,323:71,326:71,329:73,332:73,335:75,338:75,368:85,371:86,200:95,386:95,389:95,392:95,395:95};
+const u24=s=>{const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(s||'');if(!m)return null;let h=+m[1]%12;if(/PM/i.test(m[3]))h+=12;return String(h).padStart(2,'0')+':'+m[2]};
+async function rezerva(m){
+  const j=await dohvatiJson('https://wttr.in/'+m.lat+','+m.lon+'?format=j1');
+  const cc=j.current_condition[0],D=j.weather.slice(0,3);
+  const h={time:[],temperature_2m:[],relative_humidity_2m:[],precipitation_probability:[],weather_code:[],is_day:[]};
+  const daily={time:[],weather_code:[],temperature_2m_max:[],temperature_2m_min:[],precipitation_sum:[],precipitation_probability_max:[],wind_speed_10m_max:[],uv_index_max:[],sunrise:[],sunset:[]};
+  let gust=null;
+  D.forEach(d=>{
+    const sr=u24(d.astronomy?.[0]?.sunrise),ss=u24(d.astronomy?.[0]?.sunset);
+    let pmax=0,psum=0,wmax=0;
+    d.hourly.forEach(x=>{
+      const hh=Math.floor(+x.time/100);pmax=Math.max(pmax,+x.chanceofrain||0);psum+=+x.precipMM||0;wmax=Math.max(wmax,+x.windspeedKmph||0);
+      for(let k=0;k<3;k++){const H=String(hh+k).padStart(2,'0');
+        h.time.push(d.date+'T'+H+':00');h.temperature_2m.push(+x.tempC);h.relative_humidity_2m.push(+x.humidity);
+        h.precipitation_probability.push(+x.chanceofrain||0);h.weather_code.push(WWO[x.weatherCode]??3);
+        h.is_day.push(sr&&ss&&H+':00'>=sr&&H+':00'<ss?1:0)}
+      if(gust==null)gust=+x.WindGustKmph;
+    });
+    const sred=d.hourly[Math.floor(d.hourly.length/2)];
+    daily.time.push(d.date);daily.weather_code.push(WWO[sred?.weatherCode]??3);
+    daily.temperature_2m_max.push(+d.maxtempC);daily.temperature_2m_min.push(+d.mintempC);
+    daily.precipitation_sum.push(psum);daily.precipitation_probability_max.push(pmax);daily.wind_speed_10m_max.push(wmax);
+    daily.uv_index_max.push(+d.uvIndex);daily.sunrise.push(sr?d.date+'T'+sr:null);daily.sunset.push(ss?d.date+'T'+ss:null);
+  });
+  const sad=new Intl.DateTimeFormat('sv-SE',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date()).replace(' ','T');
+  const hm=sad.slice(11,16);
+  return {izvor:'wttr.in (rezervni izvor)',hourly:h,daily,current:{time:sad,temperature_2m:+cc.temp_C,apparent_temperature:+cc.FeelsLikeC,relative_humidity_2m:+cc.humidity,
+    is_day:daily.sunrise[0]&&hm>=daily.sunrise[0].slice(11)&&hm<daily.sunset[0].slice(11)?1:0,weather_code:WWO[cc.weatherCode]??3,
+    wind_speed_10m:+cc.windspeedKmph,wind_direction_10m:+cc.winddirDegree,wind_gusts_10m:gust,pressure_msl:+cc.pressure,precipitation:+cc.precipMM}};
+}
+async function sve(force){
+  await Promise.all(MJESTA.map(async m=>{
+    if(!force&&cache[m.id]&&Date.now()-cache[m.id].t<15*60e3)return;
+    try{cache[m.id]=await dohvati(m)}catch(e){if(!cache[m.id])cache[m.id]={err:1}}
+  }));
+}
+
+function chips(){
+  document.getElementById('chips').innerHTML=[['sva','Sva mjesta'],...MJESTA.map(m=>[m.id,m.ime])]
+    .map(([id,n])=>`<button class="chip" type="button" data-id="${id}" aria-pressed="${id===odabrano}">${esc(n)}</button>`).join('');
+}
+
+function prikaziSva(){
+  const kartice=MJESTA.map(m=>{
+    const d=cache[m.id];
+    if(!d||d.err)return`<button class="ov" data-id="${m.id}"><span></span><span><b>${esc(m.ime)}</b><br><span class="muted">Nema podataka</span></span><span></span></button>`;
+    const c=d.w.current,[opis,ik]=wx(c.weather_code,c.is_day),aq=d.q?.current?.european_aqi,ai=aq!=null?aqInfo(aq):null;
+    return`<button class="ov" type="button" data-id="${m.id}">${ikona(ik)}<span><b>${esc(m.ime)}</b><br><span class="muted">${opis}${ai?` · zrak: <span class="dot" style="background:${ai[2]}"></span> ${ai[1].toLowerCase()}`:''}</span></span><span class="t">${r0(c.temperature_2m)}°</span></button>`;
+  }).join('');
+  return`<section class="card"><h2>Trenutno u svim mjestima</h2><div class="overview">${kartice}</div><p class="muted" style="margin:12px 0 0">Dodirnite mjesto za detaljnu prognozu i kvalitetu zraka.</p></section>`;
+}
+
+function prikaziMjesto(m){
+  const d=cache[m.id];
+  if(!d||d.err)return`<section class="card msg"><h2>Nema podataka za ${esc(m.ime)}</h2><p class="muted">Provjerite internetsku vezu i pritisnite Osvježi.</p></section>`;
+  const {w,q}=d,c=w.current,[opis,ik]=wx(c.weather_code,c.is_day);
+  const sad=`<section class="card"><div class="muted">${esc(m.gdje)} · sada</div>
+   <div class="now">${ikona(ik)}<div><div class="temp">${r0(c.temperature_2m)}°</div><div class="desc">${opis}</div><div class="muted">Osjećaj kao ${r0(c.apparent_temperature)}°</div></div>
+   <div class="facts">
+    <div class="fact">Vlažnost<b>${r0(c.relative_humidity_2m)} %</b></div>
+    <div class="fact">Vjetar<b>${r0(c.wind_speed_10m)} km/h ${smjer(c.wind_direction_10m)}</b></div>
+    <div class="fact">Udari vjetra<b>${r0(c.wind_gusts_10m)} km/h</b></div>
+    <div class="fact">Tlak zraka<b>${r0(c.pressure_msl)} hPa</b></div>
+   </div></div></section>`;
+
+  const dd=w.daily,h=w.hourly;
+  const vlaz=i=>{const dan=dd.time[i];const v=h.time.map((t,j)=>t.startsWith(dan)?h.relative_humidity_2m[j]:null).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const aqDan=i=>{if(!q?.hourly)return null;const dan=dd.time[i];const v=q.hourly.time.map((t,j)=>t.startsWith(dan)?q.hourly.european_aqi[j]:null).filter(x=>x!=null);return v.length?Math.max(...v):null};
+  const sat=s=>s?s.slice(11,16):'–';
+  const danKartica=(i,naslov)=>{
+    const [o,k]=wx(dd.weather_code[i]),aq=aqDan(i),ai=aq!=null?aqInfo(aq):null;
+    return`<div class="day"><div class="dayhead">${ikona(k)}<div><h3>${naslov}</h3><div class="muted">${o}</div></div></div>
+     <div class="mm" style="margin-top:8px">${r0(dd.temperature_2m_max[i])}° <span>/ ${r0(dd.temperature_2m_min[i])}°</span></div>
+     <div class="rows">
+      <div><span>Šansa za kišu</span><b>${r0(dd.precipitation_probability_max[i])} %</b></div>
+      <div><span>Količina oborina</span><b>${(dd.precipitation_sum[i]??0).toFixed(1).replace('.',',')} mm</b></div>
+      <div><span>Prosječna vlažnost</span><b>${r0(vlaz(i))} %</b></div>
+      <div><span>Najjači vjetar</span><b>${r0(dd.wind_speed_10m_max[i])} km/h</b></div>
+      <div><span>UV indeks</span><b>${r0(dd.uv_index_max[i])}</b></div>
+      <div><span>Izlazak / zalazak</span><b>${sat(dd.sunrise[i])} / ${sat(dd.sunset[i])}</b></div>
+      ${ai?`<div><span>Zrak (najgore)</span><b><span class="dot" style="background:${ai[2]}"></span> ${ai[1]}</b></div>`:''}
+     </div></div>`;
+  };
+  const prekosutra=new Date(dd.time[2]+'T12:00');
+  const danas=`<section class="card"><h2>Danas, sutra i prekosutra</h2><div class="days">${danKartica(0,'Danas')}${danKartica(1,'Sutra')}${dd.time[2]?danKartica(2,dani[prekosutra.getDay()][0].toUpperCase()+dani[prekosutra.getDay()].slice(1)):''}</div></section>`;
+
+  const now=c.time.slice(0,13);let start=h.time.findIndex(t=>t.slice(0,13)>=now);if(start<0)start=0;
+  const sati=h.time.slice(start,start+24).map((t,k)=>{const j=start+k,[,ik2]=wx(h.weather_code[j],h.is_day[j]),p=h.precipitation_probability[j];
+    return`<div class="hr"><div class="muted">${k===0?'Sad':t.slice(11,13)+'h'}</div>${ikona(ik2)}<b>${r0(h.temperature_2m[j])}°</b><div class="rain">${p>=20?p+' %':''}</div></div>`}).join('');
+  const satni=`<section class="card"><h2>Sljedeća 24 sata</h2><div class="hours">${sati}</div><p class="muted" style="margin:6px 0 0">Plavi broj je šansa za kišu. Povucite prstom za više sati.</p></section>`;
+
+  let zrak;
+  const qc=q?.current;
+  if(!qc||qc.european_aqi==null){zrak=`<section class="card"><h2>Kvaliteta zraka</h2><p class="muted">Podaci o zraku trenutno nisu dostupni.</p></section>`;}
+  else{
+    const ai=aqInfo(qc.european_aqi);
+    const rows=POL.map(([k,n,o])=>{const v=qc[k],ix=qc['european_aqi_'+k],pi=ix!=null?aqInfo(ix):null;
+      return`<div class="prow"><div><b>${n}</b><div class="muted">${o}</div></div><div class="val">${v==null?'–':r0(v)} µg/m³${pi?`<div class="muted">${pi[1]}</div>`:''}</div>
+       <div class="bar"><i style="width:${Math.min(100,(ix??0))}%;background:${pi?pi[2]:'transparent'}"></i></div></div>`}).join('');
+    zrak=`<section class="card"><h2>Kvaliteta zraka – zagađenost</h2>
+     <div class="aqtop"><div class="ring" style="background:${ai[2]}"><div><b>${r0(qc.european_aqi)}</b><small>EU indeks</small></div></div>
+      <div><p class="aqlabel">${ai[1]}</p><p style="margin:4px 0 0">${ai[3]}</p></div></div>
+     <div class="pol">${rows}
+      <div class="prow"><div><b>CO – ugljikov monoksid</b><div class="muted">Iz loženja i prometa. Na otvorenom rijetko opasan.</div></div><div class="val">${r0(qc.carbon_monoxide)} µg/m³</div></div>
+     </div>
+     <div class="scale">${AQ.map((a,i)=>`<span style="background:${a[2]};${i>3?'color:#fff':''}">${a[1]}</span>`).join('')}</div>
+     <p class="muted" style="margin:12px 0 0">Ovo je procjena europskog modela za područje od oko 10 km, a ne mjerenje u samom mjestu.</p></section>`;
+  }
+
+  const djeli=`<section class="card"><p class="muted" style="margin:0 0 10px">Izvor prognoze: ${esc(w.izvor||'Open-Meteo')}</p><h2>Pošalji svojima</h2><div class="share"><button class="btn" type="button" id="kopiraj">Kopiraj poveznicu za ${esc(m.ime)}</button><span class="muted" id="kopstatus"></span></div></section>`;
+  return sad+danas+satni+zrak+djeli;
+}
+
+function crtaj(){
+  chips();
+  const app=document.getElementById('app'),m=MJESTA.find(x=>x.id===odabrano);
+  const vrijeme=Object.values(cache).filter(x=>x.t).map(x=>x.t);
+  const azur=vrijeme.length?`<p class="muted" style="margin:0;text-align:center">Ažurirano u ${new Date(Math.min(...vrijeme)).toLocaleTimeString('hr-HR',{hour:'2-digit',minute:'2-digit'})}</p>`:'';
+  app.innerHTML=(m?prikaziMjesto(m):prikaziSva())+azur;
+}
+
+async function ucitaj(force){
+  const b=document.getElementById('osvjezi');b.textContent='Učitavam…';b.disabled=true;
+  await sve(force);
+  b.textContent='Osvježi';b.disabled=false;
+  if(MJESTA.every(m=>cache[m.id]?.err)){document.getElementById('app').innerHTML='<section class="card msg"><h2>Podaci se ne mogu učitati</h2><p>Pokušao sam oba izvora (Open-Meteo i wttr.in) i nijedan nije odgovorio.</p><p class="muted">Najčešći razlog: datoteka je otvorena u pregledu (Claude aplikacija, WhatsApp, Datoteke, e-mail) koji aplikaciji ne dopušta internet. Otvorite je preko poveznice (npr. Netlify) ili u Chromeu / Safariju na računalu. Ako je veza u redu, pritisnite Osvježi.</p></section>';chips();return}
+  crtaj();
+}
+
+function odaberi(id,push){
+  odabrano=MJESTA.some(m=>m.id===id)?id:'sva';
+  if(push){try{history.replaceState(null,'',odabrano==='sva'?location.pathname+location.search:'#'+odabrano)}catch(e){location.hash=odabrano}}
+  try{localStorage.setItem('vrijeme-mjesto',odabrano)}catch(e){}
+  crtaj();window.scrollTo({top:0});
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-id]');if(t){odaberi(t.dataset.id,true);return}
+  if(e.target.id==='osvjezi')ucitaj(true);
+  if(e.target.id==='kopiraj'){
+    const url=location.href.split('#')[0]+'#'+odabrano,s=document.getElementById('kopstatus');
+    navigator.clipboard?.writeText(url).then(()=>s.textContent='Kopirano! Zalijepite u poruku.').catch(()=>s.textContent=url);
+    if(!navigator.clipboard)s.textContent=url;
+  }
+});
+window.addEventListener('hashchange',()=>odaberi(location.hash.slice(1),false));
+
+let poc=location.hash.slice(1);
+if(!poc){try{poc=localStorage.getItem('vrijeme-mjesto')||''}catch(e){}}
+odabrano=MJESTA.some(m=>m.id===poc)?poc:'sva';
+chips();ucitaj(false);
+setInterval(()=>ucitaj(true),30*60e3);
+}
+</script>
+</body>
+</html>

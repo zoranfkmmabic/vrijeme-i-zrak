@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b4f8a">
 <title>Priložina daje vrijeme za vas</title>
-<meta name="description" content="Vrijeme danas i sutra, vlažnost i zagađenost zraka za Biograd, Novi Jelkovec, Kočerin, Mabiće, Ljubotiće, Vukoje, Biograce i Lib planinu.">
+<meta name="description" content="Vrijeme danas i sutra, vlažnost i zagađenost zraka za Biograd, Novi Jelkovec, Dubravu, Kočerin, Mabiće, Ljubotiće, Vukoje, Biograce, Humac i Lib planinu.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Vrijeme i zrak">
 <meta property="og:title" content="Priložina daje vrijeme za vas">
-<meta property="og:description" content="Vrijeme danas i sutra, vlažnost i zagađenost zraka za Biograd, Novi Jelkovec, Kočerin, Mabiće, Ljubotiće, Vukoje, Biograce i Lib planinu.">
-<meta property="og:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=5">
+<meta property="og:description" content="Vrijeme danas i sutra, vlažnost i zagađenost zraka za Biograd, Novi Jelkovec, Dubravu, Kočerin, Mabiće, Ljubotiće, Vukoje, Biograce, Humac i Lib planinu.">
+<meta property="og:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=6">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -18,9 +18,9 @@
 <meta property="og:locale" content="hr_HR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Priložina daje vrijeme za vas">
-<meta name="twitter:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=5">
-<link rel="icon" type="image/png" href="icon.png?v=5">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<meta name="twitter:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=6">
+<link rel="icon" type="image/png" href="icon.png?v=6">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
 <meta name="apple-mobile-web-app-title" content="Vrijeme">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
@@ -106,11 +106,13 @@ footer a{color:inherit}
 const MJESTA=[
   {id:'biograd',ime:'Biograd na Moru',gdje:'Hrvatska · obala',lat:43.9433,lon:15.4517,st:5601,izv:'popis 2021., Državni zavod za statistiku RH'},
   {id:'jelkovec',ime:'Novi Jelkovec',gdje:'Zagreb · Sesvete',lat:45.8345,lon:16.0890},
+  {id:'dubrava',ime:'Dubrava',gdje:'Zagreb',lat:45.8300,lon:16.0560,st:91792,izv:'popis 2021., Državni zavod za statistiku RH – gradske četvrti Gornja Dubrava (58.255) i Donja Dubrava (33.537)'},
   {id:'kocerin',ime:'Kočerin',gdje:'BiH · Široki Brijeg',lat:43.3900,lon:17.4855,st:1195,izv:'popis 2013., Agencija za statistiku BiH'},
   {id:'mabici',ime:'Mabići',gdje:'BiH · Kočerin',lat:43.3900,lon:17.4855},
   {id:'ljubotici',ime:'Ljubotići',gdje:'BiH · kraj Kočerina',lat:43.4094,lon:17.5183,st:871,izv:'popis 2013., Agencija za statistiku BiH'},
   {id:'vukoje',ime:'Vukoje',gdje:'BiH · Ljubotići',lat:43.4094,lon:17.5183},
   {id:'biograci',ime:'Biograci',gdje:'BiH · Široki Brijeg',lat:43.3170,lon:17.6830,st:800,izv:'popis 2013., Agencija za statistiku BiH'},
+  {id:'humac',ime:'Humac',gdje:'BiH · Ljubuški',lat:43.1967,lon:17.5217,st:2775,izv:'popis 2013., Agencija za statistiku BiH'},
   {id:'lib',ime:'Lib planina',gdje:'BiH · planina',lat:43.5000,lon:17.5200}
 ];
 const TZ='Europe/Zagreb';
@@ -337,7 +339,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-id]');if(t){odaberi(t.dataset.id,true);return}
   if(e.target.id==='osvjezi')ucitaj(true);
   if(e.target.id==='kopiraj'){
-    const url=location.origin+location.pathname+'?v=5'+(odabrano==='sva'?'':'#'+odabrano),s=document.getElementById('kopstatus');
+    const url=location.origin+location.pathname+'?v=6'+(odabrano==='sva'?'':'#'+odabrano),s=document.getElementById('kopstatus');
     navigator.clipboard?.writeText(url).then(()=>s.textContent='Kopirano! Zalijepite u poruku.').catch(()=>s.textContent=url);
     if(!navigator.clipboard)s.textContent=url;
   }

@@ -10,8 +10,7 @@
 <meta property="og:site_name" content="Vrijeme i zrak">
 <meta property="og:title" content="Priložina daje vrijeme za vas">
 <meta property="og:description" content="Vrijeme danas i sutra, vlažnost i zagađenost zraka za Biograd, Novi Jelkovec, Kočerin, Mabiće, Ljubotiće, Vukoje, Biograce i Lib planinu.">
-<meta property="og:url" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/">
-<meta property="og:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg">
+<meta property="og:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,7 +18,7 @@
 <meta property="og:locale" content="hr_HR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Priložina daje vrijeme za vas">
-<meta name="twitter:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg">
+<meta name="twitter:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=3">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Vrijeme">
@@ -244,7 +243,7 @@ function prikaziSva(){
     const c=d.w.current,[opis,ik]=wx(c.weather_code,c.is_day),aq=d.q?.current?.european_aqi,ai=aq!=null?aqInfo(aq):null;
     return`<button class="ov" type="button" data-id="${m.id}">${ikona(ik)}<span><b>${esc(m.ime)}</b><span class="muted">${nv(d.w)}</span><br><span class="muted">${opis}${ai?` · zrak: <span class="dot" style="background:${ai[2]}"></span> ${ai[1].toLowerCase()}`:''}<br>${[stan(m),sunce(d.w)].filter(Boolean).map(x=>`<span style="white-space:nowrap">${x}</span>`).join(' · ')}</span></span><span class="t">${r0(c.temperature_2m)}°</span></button>`;
   }).join('');
-  return`<section class="card"><h2>Trenutno u svim mjestima</h2><div class="overview">${kartice}</div><p class="muted" style="margin:12px 0 0">Dodirnite mjesto za detaljnu prognozu i kvalitetu zraka.</p></section>`;
+  return`<section class="card"><h2>Trenutno u svim mjestima</h2><div class="overview">${kartice}</div><p class="muted" style="margin:12px 0 0">Dodirnite mjesto za detaljnu prognozu i kvalitetu zraka.</p></section><section class="card"><h2>Pošalji svojima</h2><div class="share"><button class="btn" type="button" id="kopiraj">Kopiraj poveznicu</button><span class="muted" id="kopstatus"></span></div></section>`;
 }
 
 function prikaziMjesto(m){
@@ -338,7 +337,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-id]');if(t){odaberi(t.dataset.id,true);return}
   if(e.target.id==='osvjezi')ucitaj(true);
   if(e.target.id==='kopiraj'){
-    const url=location.href.split('#')[0]+'#'+odabrano,s=document.getElementById('kopstatus');
+    const url=location.origin+location.pathname+'?v=3'+(odabrano==='sva'?'':'#'+odabrano),s=document.getElementById('kopstatus');
     navigator.clipboard?.writeText(url).then(()=>s.textContent='Kopirano! Zalijepite u poruku.').catch(()=>s.textContent=url);
     if(!navigator.clipboard)s.textContent=url;
   }

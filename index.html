@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="Vrijeme i zrak">
 <meta property="og:title" content="Priložina daje vrijeme za vas">
 <meta property="og:description" content="Vrijeme danas i sutra, vlažnost i zagađenost zraka za Biograd, Novi Jelkovec, Kočerin, Mabiće, Ljubotiće, Vukoje, Biograce i Lib planinu.">
-<meta property="og:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=4">
+<meta property="og:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=5">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -18,9 +18,9 @@
 <meta property="og:locale" content="hr_HR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Priložina daje vrijeme za vas">
-<meta name="twitter:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=4">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<meta name="twitter:image" content="https://zoranfkmmabic.github.io/vrijeme-i-zrak/og.jpg?v=5">
+<link rel="icon" type="image/png" href="icon.png?v=5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
 <meta name="apple-mobile-web-app-title" content="Vrijeme">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
@@ -337,7 +337,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-id]');if(t){odaberi(t.dataset.id,true);return}
   if(e.target.id==='osvjezi')ucitaj(true);
   if(e.target.id==='kopiraj'){
-    const url=location.origin+location.pathname+'?v=4'+(odabrano==='sva'?'':'#'+odabrano),s=document.getElementById('kopstatus');
+    const url=location.origin+location.pathname+'?v=5'+(odabrano==='sva'?'':'#'+odabrano),s=document.getElementById('kopstatus');
     navigator.clipboard?.writeText(url).then(()=>s.textContent='Kopirano! Zalijepite u poruku.').catch(()=>s.textContent=url);
     if(!navigator.clipboard)s.textContent=url;
   }

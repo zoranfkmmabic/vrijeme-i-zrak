@@ -308,8 +308,26 @@ function prikaziMjesto(m){
      <p class="muted" style="margin:12px 0 0">Ovo je procjena europskog modela za područje od oko 10 km, a ne mjerenje u samom mjestu.</p></section>`;
   }
 
-  const djeli=`<section class="card"><p class="muted" style="margin:0 0 10px">Izvor prognoze: ${esc(w.izvor||'Open-Meteo')}</p><h2>Pošalji svojima</h2><div class="share"><button class="btn" type="button" id="kopiraj">Kopiraj poveznicu za ${esc(m.ime)}</button><span class="muted" id="kopstatus"></span></div></section>`;
-  return sad+danas+satni+zrak+djeli;
+  const djeli=`<section class="card"><h2>Pošalji svojima</h2><div class="share"><button class="btn" type="button" id="kopiraj">Kopiraj poveznicu za ${esc(m.ime)}</button><span class="muted" id="kopstatus"></span></div></section>`;
+  return sad+danas+satni+zrak+izvori(m,w,q)+djeli;
+}
+
+// Odakle dolaze podaci za ovo mjesto
+function km(a1,o1,a2,o2){const R=6371,t=Math.PI/180,da=(a2-a1)*t,dl=(o2-o1)*t,x=Math.sin(da/2)**2+Math.cos(a1*t)*Math.cos(a2*t)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function celija(m,d){
+  if(!d||d.latitude==null)return'';
+  const k=km(m.lat,m.lon,d.latitude,d.longitude),la=(+d.latitude).toFixed(3),lo=(+d.longitude).toFixed(3);
+  return`<div class="muted">Središte ćelije modela: <a href="https://www.google.com/maps?q=${la},${lo}" target="_blank" rel="noopener">${la}, ${lo}</a> (${k<1?'manje od 1':k.toFixed(1).replace('.',',')} km od mjesta)${d.elevation!=null?`, visina ${Math.round(d.elevation)} m`:''}</div>`;
+}
+function izvori(m,w,q){
+  const rez=w.izvor&&w.izvor.startsWith('wttr');
+  const vr=rez
+    ?`<div class="prow" style="display:block"><b>Vrijeme: wttr.in (rezervni izvor)</b><div class="muted">Glavni izvor trenutno ne radi, pa se prognoza uzima iz servisa wttr.in (podaci WorldWeatherOnline) za koordinate mjesta.</div></div>`
+    :`<div class="prow" style="display:block"><b>Vrijeme: Open-Meteo, vremenski modeli</b><div class="muted">Za svaki sat uzima se model najveće razlučivosti koji pokriva ovo područje (za ovaj dio Europe uglavnom DWD ICON, uz ECMWF kao rezervu). Prognoza je računata za mrežu točaka, ne mjerena na stanici.</div>${celija(m,w)}</div>`;
+  const zr=q
+    ?`<div class="prow" style="display:block"><b>Zrak: Copernicus CAMS, europski model kvalitete zraka</b><div class="muted">Model razlučivosti oko 11 km, osvježava se jednom dnevno. Ovo je procjena za šire područje, ne očitanje mjerne stanice u mjestu.</div>${celija(m,q)}</div>`
+    :`<div class="prow" style="display:block"><b>Zrak: trenutno nedostupno</b></div>`;
+  return`<section class="card"><h2>Odakle su podaci</h2><p style="margin:0 0 12px">Aplikacija ne koristi mjerne stanice, nego prognostičke modele za točku najbližu mjestu.</p><div class="pol" style="margin-top:0">${vr}${zr}</div></section>`;
 }
 
 function crtaj(){

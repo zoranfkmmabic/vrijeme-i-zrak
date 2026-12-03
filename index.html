@@ -105,8 +105,8 @@ footer a{color:inherit}
 // ▼ Popis mjesta – ovdje se lako dodaje ili mijenja mjesto (geografska širina i dužina)
 const MJESTA=[
   {id:'biograd',ime:'Biograd na Moru',gdje:'Hrvatska · obala',lat:43.9433,lon:15.4517,st:5601,izv:'popis 2021., Državni zavod za statistiku RH'},
-  {id:'jelkovec',ime:'Novi Jelkovec',gdje:'Zagreb · Sesvete',lat:45.8345,lon:16.0890},
-  {id:'dubrava',ime:'Dubrava',gdje:'Zagreb',lat:45.8300,lon:16.0560,st:91792,izv:'popis 2021., Državni zavod za statistiku RH – gradske četvrti Gornja Dubrava (58.255) i Donja Dubrava (33.537)'},
+  {id:'jelkovec',ime:'Novi Jelkovec',gdje:'Zagreb · Sesvete',lat:45.8345,lon:16.0890,senzori:1},
+  {id:'dubrava',ime:'Dubrava',gdje:'Zagreb',lat:45.8300,lon:16.0560,st:91792,izv:'popis 2021., Državni zavod za statistiku RH – gradske četvrti Gornja Dubrava (58.255) i Donja Dubrava (33.537)',senzori:1},
   {id:'kocerin',ime:'Kočerin',gdje:'BiH · Široki Brijeg',lat:43.3900,lon:17.4855,st:1195,izv:'popis 2013., Agencija za statistiku BiH'},
   {id:'mabici',ime:'Mabići',gdje:'BiH · Kočerin',lat:43.3900,lon:17.4855},
   {id:'ljubotici',ime:'Ljubotići',gdje:'BiH · kraj Kočerina',lat:43.4094,lon:17.5183,st:871,izv:'popis 2013., Agencija za statistiku BiH'},
@@ -186,7 +186,8 @@ async function dohvati(m){
   const [w,q]=await Promise.all([
     dohvatiJson(f).then(x=>{x.izvor='Open-Meteo';return x}).catch(()=>rezerva(m)),
     dohvatiJson(a).catch(()=>null)]);
-  return {w,q,t:Date.now()};
+  const sz=m.senzori?await senzori(m).catch(()=>null):null;
+  return {w,q,sz,t:Date.now()};
 }
 // fetch s rokom od 12 s, da aplikacija nikad ne ostane "visjeti"
 async function dohvatiJson(url){
@@ -309,7 +310,7 @@ function prikaziMjesto(m){
   }
 
   const djeli=`<section class="card"><h2>Pošalji svojima</h2><div class="share"><button class="btn" type="button" id="kopiraj">Kopiraj poveznicu za ${esc(m.ime)}</button><span class="muted" id="kopstatus"></span></div></section>`;
-  return sad+danas+satni+zrak+izvori(m,w,q)+djeli;
+  return sad+senzoriKartica(m,d.sz)+danas+satni+zrak+izvori(m,w,q)+djeli;
 }
 
 // Odakle dolaze podaci za ovo mjesto
@@ -327,7 +328,36 @@ function izvori(m,w,q){
   const zr=q
     ?`<div class="prow" style="display:block"><b>Zrak: Copernicus CAMS, europski model kvalitete zraka</b><div class="muted">Model razlučivosti oko 11 km, osvježava se jednom dnevno. Ovo je procjena za šire područje, ne očitanje mjerne stanice u mjestu.</div>${celija(m,q)}</div>`
     :`<div class="prow" style="display:block"><b>Zrak: trenutno nedostupno</b></div>`;
-  return`<section class="card"><h2>Odakle su podaci</h2><p style="margin:0 0 12px">Aplikacija ne koristi mjerne stanice, nego prognostičke modele za točku najbližu mjestu.</p><div class="pol" style="margin-top:0">${vr}${zr}</div></section>`;
+  return`<section class="card"><h2>Odakle su podaci</h2><p style="margin:0 0 12px">${m.senzori?'Prognoza i procjena zagađenosti dolaze iz modela; uz to se za ovo mjesto prikazuju i stvarna mjerenja sa senzora Sensor.Community.':'Aplikacija za ovo mjesto ne koristi mjerne stanice, nego prognostičke modele za točku najbližu mjestu.'}</p><div class="pol" style="margin-top:0">${vr}${zr}</div></section>`;
+}
+
+// Stvarna mjerenja: senzori mreže Sensor.Community (bez ključa) u krugu od 2,5 km
+const PMG={pm25:[10,20,25,50,75],pm10:[20,40,50,100,150]};
+const pmIdx=(v,g)=>{const t=PMG[g];for(let i=0;i<t.length;i++)if(v<=t[i])return AQ[i];return AQ[5]};
+async function senzori(m){
+  const j=await dohvatiJson('https://data.sensor.community/airrohr/v1/filter/area='+m.lat+','+m.lon+',2.5');
+  const po={};
+  for(const e of j||[]){
+    const id=e.sensor&&e.sensor.id;if(id==null)continue;
+    const v={};for(const d of e.sensordatavalues||[])v[d.value_type]=parseFloat(d.value);
+    if(v.P1==null&&v.P2==null)continue;
+    if(!po[id]||e.timestamp>po[id].ts)po[id]={id,ts:e.timestamp,pm10:v.P1,pm25:v.P2,lat:+e.location.latitude,lon:+e.location.longitude};
+  }
+  const l=Object.values(po).filter(x=>(x.pm25==null||x.pm25<500)&&(x.pm10==null||x.pm10<1000)).map(x=>({...x,km:km(m.lat,m.lon,x.lat,x.lon)})).sort((a,b)=>a.km-b.km);
+  const med=a=>{a=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);if(!a.length)return null;const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2};
+  return {n:l.length,pm25:med(l.map(x=>x.pm25)),pm10:med(l.map(x=>x.pm10)),lista:l.slice(0,5),ts:l.length?l.map(x=>x.ts).sort().pop():null};
+}
+function senzoriKartica(m,sz){
+  if(!m.senzori)return'';
+  if(!sz||!sz.n)return`<section class="card"><h2>Izmjereno sada – senzori u blizini</h2><p class="muted" style="margin:0">Trenutno nema podataka sa senzora u krugu od 2,5 km (ili servis ne odgovara). Prikazana je samo procjena modela.</p></section>`;
+  const vr=sz.ts?new Date(sz.ts.replace(' ','T')+'Z').toLocaleTimeString('hr-HR',{hour:'2-digit',minute:'2-digit',timeZone:TZ}):'–';
+  const red=(n,v,g)=>{if(v==null)return'';const a=pmIdx(v,g);return`<div class="prow"><div><b>${n}</b><div class="muted">${a[1]}</div></div><div class="val">${r0(v)} µg/m³</div><div class="bar"><i style="width:${Math.min(100,AQ.indexOf(a)*20+20)}%;background:${a[2]}"></i></div></div>`};
+  const lst=sz.lista.map(x=>`<li><a href="https://maps.sensor.community/#16/${x.lat.toFixed(4)}/${x.lon.toFixed(4)}" target="_blank" rel="noopener">senzor ${esc(x.id)}</a> – ${x.km.toFixed(1).replace('.',',')} km${x.pm25!=null?`, PM2.5 ${r0(x.pm25)}`:''}${x.pm10!=null?`, PM10 ${r0(x.pm10)}`:''}</li>`).join('');
+  return`<section class="card"><h2>Izmjereno sada – senzori u blizini</h2>
+   <p style="margin:0 0 6px">Stvarna mjerenja s <b>${sz.n}</b> senzora u krugu od 2,5 km (srednja vrijednost, zadnje mjerenje u ${vr}).</p>
+   <div class="pol" style="margin-top:8px">${red('PM2.5 – sitne čestice',sz.pm25,'pm25')}${red('PM10 – prašina',sz.pm10,'pm10')}</div>
+   <p class="muted" style="margin:12px 0 4px">Najbliži senzori:</p><ul class="muted" style="margin:0;padding-left:20px">${lst}</ul>
+   <p class="muted" style="margin:10px 0 0">Izvor: Sensor.Community, mreža senzora koje postavljaju građani. To nisu službene postaje; pri vrlo vlažnom zraku (magla) znaju pokazati više od stvarnog.</p></section>`;
 }
 
 function crtaj(){
